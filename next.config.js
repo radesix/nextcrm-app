@@ -2,6 +2,7 @@ const withNextIntl = require("next-intl/plugin")(
   "./i18n/request.ts"
 );
 const { legacyRedirects } = require("./lib/legacy-redirects");
+const { noindexHeaders } = require("./lib/noindex-headers");
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
@@ -28,6 +29,10 @@ const nextConfig = {
   // MUST stay locale-scoped so they never match /api/* routes.
   async redirects() {
     return legacyRedirects();
+  },
+  // fork: keep every host out of search engines (see lib/noindex-headers.js).
+  async headers() {
+    return noindexHeaders();
   },
 };
 

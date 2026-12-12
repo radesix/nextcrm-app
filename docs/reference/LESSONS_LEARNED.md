@@ -324,6 +324,19 @@
 - **Tell:** `vercel api "/v1/integrations/configurations?view=account" --scope <old-team>` shows
   the integration with `"projects":[]`, and the new team lists none.
 
+### A login wall does not keep an app out of Google; `noindex` does, and robots.txt can undo it
+
+- **Symptom:** `crm.radeengineering.com` showed up in Google as "NextCRM", with the login page as its
+  snippet, although every page behind it requires a session.
+- **Cause:** the login page itself has to be public, so it is crawlable, and nothing told crawlers not
+  to index it. Being unlinked or login-gated is not a signal.
+- **Fix / rule:** send `X-Robots-Tag: noindex` on every response (`lib/noindex-headers.js`, wired in
+  `next.config.js`), with no host condition, because the same app answers on `crm.`, `qa.crm.`,
+  `previews.` and `*.vercel.app`. Do **not** also disallow crawling in robots.txt: a blocked crawler
+  never sees the noindex, so the URL can stay in results. A Search Console removal only hides a URL
+  for about six months; the header is what makes it permanent.
+- **Tell:** `curl -sI https://<host>/en/sign-in | grep -i x-robots-tag` prints nothing.
+
 ## Database / migrations
 
 ### An uncapped `pg` pool exhausts the session-mode pooler → *every* page 500s

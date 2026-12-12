@@ -4,7 +4,7 @@ import { getTranslations } from "next-intl/server";
 
 import "@/app/[locale]/globals.css";
 import { ThemeToggle } from "@/components/ThemeToggle";
-import Footer from "@/app/[locale]/(routes)/components/Footer";
+import Footer from "@/components/AuthFooter"; // fork: no version numbers on public pages
 import getGithubRepoStars from "@/actions/github/get-repo-stars";
 import { DiscordLogoIcon } from "@radix-ui/react-icons";
 

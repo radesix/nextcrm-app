@@ -1090,3 +1090,20 @@ bump. **2 upstream-owned files** touched; the migration
 
 **Re-verify after any upstream merge:** `pnpm exec prisma validate`; the `Session` model has
 exactly one `impersonatedBy`; `prisma/migrations/` has exactly one `*_session_impersonated_by` folder.
+
+---
+
+## fix/noindex-crm-hosts — keep the CRM out of search engines, hide versions on the login page  (PR: TBD)
+
+Google indexed the public login page of `crm.radeengineering.com`. Every response now carries
+`X-Robots-Tag: noindex`, and the signed-out pages no longer print the CRM and Next.js versions.
+The logic is in new fork-owned files (`lib/noindex-headers.js`, `components/AuthFooter.tsx`).
+**2 upstream-owned files** touched.
+
+| Upstream file | +/− | Insert-only? | What / where | Risk |
+|---|---|---|---|---|
+| `next.config.js` | +5/−0 | **insert-only** | Require `noindexHeaders` below the `legacyRedirects` require, plus an `async headers()` key after `redirects()`. | Low (if upstream adds its own `headers()`, return both lists) |
+| `app/[locale]/(auth)/layout.tsx` | +1/−1 | **one-line rewrite** | The `Footer` import points at `@/components/AuthFooter`; the `<Footer />` usage is unchanged. The in-app footer still shows versions. | Low (on conflict keep our import) |
+
+**Re-verify after any upstream merge:** `pnpm exec jest lib/__tests__/noindex-headers components/__tests__/AuthFooter`
+and `tests/e2e/noindex.spec.ts` (the version check is revert-verified).
