@@ -324,6 +324,19 @@
 - **Tell:** `vercel api "/v1/integrations/configurations?view=account" --scope <old-team>` shows
   the integration with `"projects":[]`, and the new team lists none.
 
+### A login wall does not keep an app out of Google; `noindex` does, and robots.txt can undo it
+
+- **Symptom:** `crm.radeengineering.com` showed up in Google as "NextCRM", with the login page as its
+  snippet, although every page behind it requires a session.
+- **Cause:** the login page itself has to be public, so it is crawlable, and nothing told crawlers not
+  to index it. Being unlinked or login-gated is not a signal.
+- **Fix / rule:** send `X-Robots-Tag: noindex` on every response (`lib/noindex-headers.js`, wired in
+  `next.config.js`), with no host condition, because the same app answers on `crm.`, `qa.crm.`,
+  `previews.` and `*.vercel.app`. Do **not** also disallow crawling in robots.txt: a blocked crawler
+  never sees the noindex, so the URL can stay in results. A Search Console removal only hides a URL
+  for about six months; the header is what makes it permanent.
+- **Tell:** `curl -sI https://<host>/en/sign-in | grep -i x-robots-tag` prints nothing.
+
 ## Database / migrations
 
 ### An uncapped `pg` pool exhausts the session-mode pooler → *every* page 500s
@@ -977,6 +990,19 @@
   use a valid UUID such as `11111111-1111-4111-8111-111111111111` (v4, variant-8), not the
   handler-direct placeholder.
 - **Tell:** `Invalid UUID` on `id` appearing only in tests that call `schema.parse(...)`.
+
+### `ubuntu-latest` can move to a release the pinned Playwright doesn't support
+
+- **Symptom:** every E2E shard fails in under a minute with "Playwright does not support chromium on
+  ubuntu26.04-x64", and the report-merge job fails with "Directory does not exist: all-blob-reports".
+  No test ran, and the PR had not touched CI or Playwright.
+- **Cause:** `ubuntu-latest` is a moving label. Playwright only installs browsers on the Ubuntu
+  releases its version knows, and 1.59.1 stops at 24.04.
+- **Fix / rule:** the `e2e` job pins `runs-on: ubuntu-24.04`. Raise the pin together with a Playwright
+  upgrade, and remember that `playwright-core` is also tied to `@sparticuz/chromium` in production
+  (see the version-skew entry), so the upgrade is not a CI-only change.
+- **Tell:** `PLAYWRIGHT_HOST_PLATFORM_OVERRIDE=ubuntu26.04-x64 pnpm exec playwright install --dry-run chromium`
+  prints no download URL for an unsupported release.
 
 ### Changing a UI placeholder/label breaks E2E specs that locate by exact text
 
