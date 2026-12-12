@@ -204,7 +204,10 @@ jobs:
     name: E2E (Playwright) ${{ matrix.shardIndex }}/${{ matrix.shardTotal }}
     needs: [fast, changes]
     if: needs.changes.outputs.code == 'true'
-    runs-on: ubuntu-latest
+    # fork: pinned, not ubuntu-latest. Playwright only installs browsers on Ubuntu
+    # releases it knows, and 1.59.1 stops at 24.04. Raise this together with a
+    # Playwright upgrade. See LESSONS_LEARNED.
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     # Shard the ~116-test suite across parallel runners to cut wall-clock. Each
     # shard is its OWN runner with its own fresh postgres service + seed +

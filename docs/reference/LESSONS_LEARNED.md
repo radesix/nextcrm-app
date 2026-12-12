@@ -991,6 +991,19 @@
   handler-direct placeholder.
 - **Tell:** `Invalid UUID` on `id` appearing only in tests that call `schema.parse(...)`.
 
+### `ubuntu-latest` can move to a release the pinned Playwright doesn't support
+
+- **Symptom:** every E2E shard fails in under a minute with "Playwright does not support chromium on
+  ubuntu26.04-x64", and the report-merge job fails with "Directory does not exist: all-blob-reports".
+  No test ran, and the PR had not touched CI or Playwright.
+- **Cause:** `ubuntu-latest` is a moving label. Playwright only installs browsers on the Ubuntu
+  releases its version knows, and 1.59.1 stops at 24.04.
+- **Fix / rule:** the `e2e` job pins `runs-on: ubuntu-24.04`. Raise the pin together with a Playwright
+  upgrade, and remember that `playwright-core` is also tied to `@sparticuz/chromium` in production
+  (see the version-skew entry), so the upgrade is not a CI-only change.
+- **Tell:** `PLAYWRIGHT_HOST_PLATFORM_OVERRIDE=ubuntu26.04-x64 pnpm exec playwright install --dry-run chromium`
+  prints no download URL for an unsupported release.
+
 ### Changing a UI placeholder/label breaks E2E specs that locate by exact text
 
 - **Symptom:** E2E goes red after a purely cosmetic UI copy change — e.g.
