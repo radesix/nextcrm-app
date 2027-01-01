@@ -5,8 +5,9 @@
 > *connection shape* between Vercel's serverless runtime (and CI) and hosted
 > Supabase Postgres — load-bearing and easy to get wrong. In this fork Supabase is
 > the **database host only** (Prisma + `@prisma/adapter-pg` own the connection; no
-> `supabase-js`, no Supabase Auth), so everything here is about the Postgres
-> connection string Prisma reads from `DATABASE_URL`. Pairs with
+> `supabase-js`, no Supabase Auth), so §1–4 are about the Postgres connection string
+> Prisma reads from `DATABASE_URL`. §5 covers database grants: read it before adding a
+> `GRANT`, function or view in a migration. Pairs with
 > `docs/guides/process/CI_AND_ENVIRONMENT_DESIGN.md` §9.
 
 ---
@@ -108,6 +109,67 @@ itself has one.
 
 ---
 
+## 5. The Data API roles get no access to our tables
+
+Every Supabase project runs a web API (the Data API, PostgREST) in front of the
+database. Requests to it run as the `anon` or `authenticated` role. By default, a
+project grants both roles **every** privilege on every table in `public`, including
+tables created later. We have no RLS, so a request carrying the project's publishable key
+would skip the application's checks completely. We never use that API.
+
+The migration `20270101120000_revoke_data_api_grants` takes those grants back and
+changes the default privileges, so tables and sequences that later migrations create
+start closed too. Prisma connects as `postgres`, which owns the tables, so the app
+and migrations are unaffected.
+
+- **Don't grant to `anon` or `authenticated`** in a migration. `check-invariants.sh`
+  fails on it. If a feature ever needs the Data API, enable RLS and add policies on
+  that table first, then grant only what it needs and update the check.
+  `scripts/test-data-api-grants.sh` tests the migration itself (Guardrails runs it).
+- **Default privileges follow the creating role.** They cover objects created by
+  `postgres` (migrations and the dashboard's SQL editor). Tables created by another
+  role are not covered.
+- **Functions are not covered.** Postgres lets every role run a new function in
+  `public`. Don't add a `SECURITY DEFINER` function there without
+  `REVOKE EXECUTE ... FROM PUBLIC, anon, authenticated` in the same migration.
+- **`service_role` is untouched.** It needs the secret key, which the app doesn't have.
+- **Check it:** both queries return 0 on a hosted project. The first covers existing
+  tables, the second covers tables created later.
+
+```sql
+SELECT count(*) FROM pg_class c, unnest(ARRAY['anon', 'authenticated']) AS r
+WHERE c.relnamespace = 'public'::regnamespace AND c.relkind IN ('r', 'p', 'v', 'm')
+  AND (has_table_privilege(r, c.oid, 'SELECT, INSERT, UPDATE, DELETE, TRUNCATE')
+    OR has_any_column_privilege(r, c.oid, 'SELECT, INSERT, UPDATE'));
+
+SELECT count(*) FROM pg_default_acl d, aclexplode(d.defaclacl) a
+WHERE d.defaclnamespace = 'public'::regnamespace
+  AND d.defaclrole = 'postgres'::regrole AND d.defaclobjtype IN ('r', 'S')
+  AND a.grantee::regrole::text IN ('anon', 'authenticated');
+```
+
+**Rollback:** ship a new migration with this body, and relax check 8 in
+`check-invariants.sh`. It restores Supabase's defaults, which reopens every table.
+
+```sql
+DO $$
+DECLARE
+  api_role text;
+BEGIN
+  FOR api_role IN
+    SELECT rolname FROM pg_roles WHERE rolname IN ('anon', 'authenticated')
+  LOOP
+    EXECUTE format('GRANT ALL ON ALL TABLES IN SCHEMA public TO %I', api_role);
+    EXECUTE format('GRANT ALL ON ALL SEQUENCES IN SCHEMA public TO %I', api_role);
+    EXECUTE format('ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES TO %I', api_role);
+    EXECUTE format('ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON SEQUENCES TO %I', api_role);
+  END LOOP;
+END
+$$;
+```
+
+---
+
 ## Quick reference
 
 - `DATABASE_URL` → shared pooler host, `postgres.<ref>` user, port **5432** for
@@ -118,3 +180,4 @@ itself has one.
 - DB region == Vercel region.
 - Every `pg.Pool` (including the one behind `@prisma/adapter-pg`) → a
   `pool.on('error', …)` handler.
+- `anon` / `authenticated` (the Supabase Data API roles) → no grants on `public` (§5).
