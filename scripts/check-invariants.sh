@@ -63,6 +63,33 @@ else
   FAIL "prisma/migrations is missing or empty"
 fi
 
+# 8. Supabase's Data API roles stay locked out of the public schema. There is no RLS, so a grant
+#    to anon/authenticated, or a SECURITY DEFINER function left open to them, would bypass the
+#    app's own checks (SUPABASE_ON_VERCEL.md §5). Deliberately broad: any later migration that
+#    names one of those roles next to a GRANT fails, including one built with format().
+#    The revoke itself is tested against Postgres by scripts/test-data-api-grants.sh.
+revoke_migration="prisma/migrations/20270101120000_revoke_data_api_grants/migration.sql"
+if [ ! -f "$revoke_migration" ]; then
+  FAIL "$revoke_migration is missing (Supabase Data API roles would keep full table access)"
+else
+  reopened=""
+  for f in prisma/migrations/*/migration.sql; do
+    [ "$f" = "$revoke_migration" ] && continue
+    # Drop comment lines and join the rest, so a statement split over lines is still seen.
+    sql=$(grep -v '^[[:space:]]*--' "$f" | tr '\n' ' ')
+    if { grep -qiw 'grant' <<< "$sql" && grep -qiwE 'anon|authenticated' <<< "$sql"; } \
+      || grep -qiE 'grant[^;]*[[:space:]]to[[:space:]]+public[[:space:]]*(;|$)' <<< "$sql" \
+      || { grep -qiE 'security[[:space:]]+definer' <<< "$sql" && ! grep -qiE 'revoke[[:space:]]+(execute|all)' <<< "$sql"; }; then
+      reopened="$reopened $f"
+    fi
+  done
+  if [ -n "$reopened" ]; then
+    FAIL "a migration may reopen the database to the Supabase Data API roles:$reopened"
+  else
+    OK "no migration reopens the database to the Supabase Data API roles"
+  fi
+fi
+
 echo ""
 echo "Fork invariants — 3-tier deploy model (WS3):"
 

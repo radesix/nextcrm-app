@@ -465,6 +465,20 @@
 - **Tell:** the digest resolves to `FAILED_TO_GET_SESSION` and the error underneath
   it is `EMAXCONNSESSION … session mode`. It's infra, not the feature you just shipped.
 
+### Supabase grants its web API roles full access to every table Prisma creates
+
+- **Symptom:** Supabase's security advisor reports `rls_disabled_in_public` for every
+  table in `public`, although the app uses Supabase only as a Postgres host.
+- **Cause:** by default, a Supabase project's default privileges give `anon` and `authenticated`
+  every privilege on each table that `postgres` creates in `public`. Prisma migrations
+  run as `postgres`, so every migrated table gets them, and without RLS nothing limits
+  what a Data API request can read or change.
+- **Fix / rule:** "we don't use the Data API" is not a control. Revoke the grants **and**
+  change the default privileges in a migration, as `20270101120000_revoke_data_api_grants`
+  does. Revoking alone leaves the next table open. Guard the block on `pg_roles`, because
+  CI and the Docker database don't have these roles. See `SUPABASE_ON_VERCEL.md` §5.
+- **Tell:** `has_table_privilege('anon', '<table>', 'select')` returns true.
+
 ### better-auth 1.7+ refuses every auth request if a column it writes is missing
 
 - **Symptom:** after a better-auth bump, unit tests, typecheck and the build all pass, but
@@ -957,6 +971,16 @@
   guard — check `DATABASE_URL` before running it.
 
 ## Testing
+
+### A test that hard-codes the current year turns every PR red on January 1
+
+- **Symptom:** an unrelated PR failed `Fast checks` on 2027-01-01 with `ORD-2027-0001`
+  received where the orders test expected `ORD-2026-0001`.
+- **Cause:** order numbers use the current UTC year, and the test compared them with a
+  fixed year while running on the real clock. The application was correct.
+- **Fix / rule:** when the code under test reads the clock, pin it in the test
+  (`jest.useFakeTimers({ now, advanceTimers: true })`) or pass `now` in.
+- **Tell:** the failure starts at a date boundary, and `main` was green the day before.
 
 ### A slow/near-timeout E2E CI run is usually the Playwright browser install, not flaky tests
 

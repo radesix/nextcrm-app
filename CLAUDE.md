@@ -34,7 +34,7 @@ relevant one *before* doing the matching work.
 | `docs/guides/ENGINEERING_PLAYBOOK.md` | anything — the rationale behind every rule here. Skim first when onboarding. |
 | `docs/guides/process/CI_AND_ENVIRONMENT_DESIGN.md` | anything touching environments, branches, Prisma migrations through CI, or the deploy/promote flow. |
 | `docs/guides/platform/LOCAL_DEV_GUIDE.md` | setting up a fresh clone, starting the local stack, seeding, or force-pushing the `qa` branch. |
-| `docs/guides/platform/SUPABASE_ON_VERCEL.md` | setting `DATABASE_URL`, choosing a pooler, or debugging a connection/pooler incident (`ENETUNREACH`, `EMAXCONNSESSION`, `57P01`). |
+| `docs/guides/platform/SUPABASE_ON_VERCEL.md` | setting `DATABASE_URL`, choosing a pooler, debugging a connection/pooler incident (`ENETUNREACH`, `EMAXCONNSESSION`, `57P01`), or adding a `GRANT`, function or view in a migration. |
 | `docs/guides/platform/ISR_AND_CACHING.md` | adding a cache/Upstash call, marking a route `force-dynamic`/`force-static`, or debugging an ISR 500 / `econnrefused` burst. |
 | `docs/guides/process/PR_DESCRIPTION_GUIDE.md` | writing any PR description. |
 | `docs/guides/process/ADDING_A_HOMEPAGE_STYLE.md` | adding or editing a homepage art-direction **STYLE** (or any `HOMEPAGE_*` prompt layer) — the seed edit, the mandatory migration, and the DEV→QA→PROD path. |

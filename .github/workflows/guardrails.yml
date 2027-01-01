@@ -76,3 +76,28 @@ jobs:
       - uses: actions/checkout@v4
       - name: Assert .env.example and ENVIRONMENT_VARIABLES.md agree
         run: bash scripts/check-env-docs.sh
+
+  data-api-grants:
+    name: Supabase Data API grants
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # ci.yml's databases have no anon/authenticated roles, so the migration that revokes
+    # their grants does nothing there. This runs the real file against those roles.
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Revoke migration closes existing and later tables
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
+        run: bash scripts/test-data-api-grants.sh

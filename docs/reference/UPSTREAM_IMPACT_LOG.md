@@ -1108,3 +1108,18 @@ The logic is in new fork-owned files (`lib/noindex-headers.js`, `components/Auth
 
 **Re-verify after any upstream merge:** `pnpm exec jest lib/__tests__/noindex-headers components/__tests__/AuthFooter`
 and `tests/e2e/noindex.spec.ts` (the version check is revert-verified).
+
+---
+
+## fix/supabase-data-api-grants — pin the clock in the orders test  (PR #80)
+
+The Data API revoke itself is additive. This one test edit unblocked its CI: the test
+expected the year 2026 in order numbers and started failing on 2027-01-01.
+
+| Upstream file | +/− | Insert-only? | What / where | Risk |
+|---|---|---|---|---|
+| `__tests__/orders/service.test.ts` | +8/−0 | **insert-only** | `beforeAll` / `afterAll` that pin the clock to October 2026, above the existing `beforeEach`. | Low (drop it if upstream fixes the year itself) |
+
+**Re-verify after any upstream merge:** `pnpm exec jest __tests__/orders/service`.
+
+**Note:** upstream-contributable; upstream's `main` has the same hard-coded year.
