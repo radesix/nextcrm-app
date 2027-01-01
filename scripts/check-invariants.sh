@@ -90,6 +90,16 @@ else
   fi
 fi
 
+# 9. CI tests on the Node major the live site runs. Vercel takes it from engines.node, and an
+#    open range (upstream's ">=22.12.0") moves the site to each new major with no test on it.
+engine=$(sed -nE 's/^[[:space:]]*"node"[[:space:]]*:[[:space:]]*"([0-9]+)\.x".*/\1/p' package.json)
+ci_nodes=$(sed -nE "s/^[[:space:]]*node-version:[[:space:]]*['\"]?([^'\"[:space:]]+).*/\1/p" .github/workflows/ci.yml | sort -u | tr '\n' ' ')
+if [ -n "$engine" ] && [ "$ci_nodes" = "$engine " ]; then
+  OK "ci.yml and engines.node both use Node $engine"
+else
+  FAIL "engines.node must be one major (\"26.x\") and match every node-version in ci.yml (engines: ${engine:-open range or missing}; ci.yml: ${ci_nodes:-none})"
+fi
+
 echo ""
 echo "Fork invariants — 3-tier deploy model (WS3):"
 

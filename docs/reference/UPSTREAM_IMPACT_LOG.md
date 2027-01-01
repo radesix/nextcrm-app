@@ -1123,3 +1123,18 @@ expected the year 2026 in order numbers and started failing on 2027-01-01.
 **Re-verify after any upstream merge:** `pnpm exec jest __tests__/orders/service`.
 
 **Note:** upstream-contributable; upstream's `main` has the same hard-coded year.
+
+---
+
+## chore/node-26-tests — test on the Node version the live site runs  (PR: TBD)
+
+Vercel moved the live site to Node 26 on 2026-12-12 because upstream's `engines.node` is an
+open range, while CI still tested on 22. **2 upstream-owned files** touched. The guard in
+`scripts/check-invariants.sh` (check 9) is fork-owned.
+
+| Upstream file | +/− | Insert-only? | What / where | Risk |
+|---|---|---|---|---|
+| `package.json` | +1/−1 | **one-line rewrite** | `engines.node` `>=22.12.0` → `26.x`. | Low (on conflict keep ours) |
+| `.github/workflows/ci.yml` | +5/−5 | **five one-line rewrites** | `node-version: 22` → `26` in the `fast`, `integration`, `build`, `e2e` and `e2e-report` jobs. | Low (on conflict keep ours; a job upstream adds needs 26 too) |
+
+**Re-verify after any upstream merge:** `bash scripts/check-invariants.sh` (check 9).
