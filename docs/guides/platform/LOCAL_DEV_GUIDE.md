@@ -18,10 +18,10 @@ reference — for the *principles* behind the 3-tier model see
 
 ## Prerequisites
 
-- **Node.js** (version pinned in `.nvmrc` / `package.json` engines — Node `>=22.12`)
+- **Node.js** (version pinned in `package.json` engines — Node `26.x`)
   and **pnpm** (`>=10`; the repo pins `packageManager: pnpm@11.x`). Enable it with
-  `corepack enable`. On **Windows**, plain `nvm` is Unix-only — use `nvm-windows`,
-  `fnm`, or `volta` to honor `.nvmrc`.
+  `npm install -g corepack && corepack enable` (Node 26 no longer includes corepack).
+  On **Windows**, plain `nvm` is Unix-only — use `nvm-windows`, `fnm`, or `volta`.
 - **Bash / POSIX sh** — the repo has shell scripts (e.g. `scripts/assert-local-db.sh`,
   run by `pnpm db:guard`). macOS/Linux have it; on **Windows** run them via **Git
   Bash** or **WSL** (not cmd/PowerShell).

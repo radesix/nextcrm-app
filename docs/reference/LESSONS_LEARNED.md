@@ -195,7 +195,7 @@
   `pnpm-lock.yaml` out of sync; CI refuses to reconcile it.
 - **Fix / rule:** any dependency change commits the regenerated `pnpm-lock.yaml` in
   the **same** PR. This repo pins pnpm via `packageManager` (`pnpm@11.x`) and
-  `engines` (Node ≥22.12) — use that pnpm, not a globally-installed different major,
+  `engines` (Node 26) — use that pnpm, not a globally-installed different major,
   or the lockfile format can churn.
 
 ### A fresh Dependabot bump fails `pnpm install` with `ERR_PNPM_MINIMUM_RELEASE_AGE_VIOLATION`
@@ -323,6 +323,17 @@
   the provider can still reach Preview, redeploy, then uninstall the old team's copy.
 - **Tell:** `vercel api "/v1/integrations/configurations?view=account" --scope <old-team>` shows
   the integration with `"projects":[]`, and the new team lists none.
+
+### An open-ended `engines.node` makes Vercel run a newer Node than CI
+
+- **Symptom:** CI and Vercel's project setting both said Node 22, but the live site had been
+  running Node 26 since 2026-12-12. Nobody chose that, and no test had run on 26.
+- **Cause:** `engines.node` in `package.json` overrides Vercel's project setting, and Vercel picks
+  the newest major the range allows. Upstream's `>=22.12.0` allows every later one.
+- **Fix / rule:** match CI to what the live site runs, never the live site back to CI. Keep
+  `engines.node` inside one major (`26.x`) and change it together with every `node-version` in
+  `ci.yml`. `check-invariants.sh` check 9 fails when they differ.
+- **Tell:** the `runtime` field on a Vercel function log, not the project setting.
 
 ### A login wall does not keep an app out of Google; `noindex` does, and robots.txt can undo it
 

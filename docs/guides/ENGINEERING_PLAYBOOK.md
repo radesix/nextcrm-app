@@ -29,7 +29,7 @@ needed — the *principles* travel even when the tools change.
 | Email | Resend + React Email |
 | Tests | Jest + ts-jest (unit), a DB-backed integration tier against real local Postgres, Playwright (E2E) |
 | CI | GitHub Actions |
-| Node / package manager | Node 22, pnpm 11 |
+| Node / package manager | Node 26, pnpm 11 |
 
 NextCRM is a **single-tenant** application: there is no tenant partitioning and
 no `tenant_id`. Authorization is enforced entirely in application code (Prisma +
@@ -43,7 +43,8 @@ better-auth) on the server — there is no Row-Level Security to fall back on, s
   Node.js APIs, longer durations, and reduced cold starts. Streaming / SSE / AI
   token streaming all work on Node.js — they are **not** Edge-exclusive.
 - Middleware supports full Node.js (Fluid Compute), not edge-only.
-- Default function timeout is 300s; Node.js 24 LTS is the default runtime.
+- Default function timeout is 300s; this project runs Node.js 26 (`engines.node` in
+  `package.json`).
 - Vercel Postgres / KV are retired — provision databases via the Vercel
   Marketplace or use Supabase/Upstash directly.
 - Prefer `vercel.ts` (`@vercel/config`) over `vercel.json` for typed,

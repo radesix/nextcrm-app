@@ -59,15 +59,15 @@ relevant one *before* doing the matching work.
 | Cache / rate-limit | Upstash Redis (`@upstash/redis`, `@upstash/ratelimit`) |
 | Background jobs | Inngest |
 | Email | Resend + React Email (+ nodemailer/IMAP) |
-| Package manager | **pnpm 11** (Node 22) |
+| Package manager | **pnpm 11** (Node 26) |
 | Unit tests | **Jest** (+ ts-jest) · E2E: Playwright |
 | i18n | next-intl |
 
 **Vercel platform notes (2026):** Do NOT set `runtime = 'edge'` — Fluid Compute
 (default Node.js) runs in the same regions at the same price with full Node.js
 APIs and longer durations; streaming/SSE/AI-token streaming work on Node.js.
-Node.js 24 LTS is default; function timeout is 300s. Prefer `vercel.ts` over
-`vercel.json` for non-trivial config.
+This project runs Node.js 26 (`engines.node` in `package.json`); function timeout
+is 300s. Prefer `vercel.ts` over `vercel.json` for non-trivial config.
 
 **Supabase is the database host only.** We keep Prisma as the ORM and better-auth
 for login. There is no Supabase Auth, no RLS, no PostgREST/`supabase-js`. The
