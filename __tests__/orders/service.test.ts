@@ -38,6 +38,14 @@ const product = { id: "p1", name: "Green tea", sku: "GT", unit: "pcs", status: "
 const account = { id: "acc", name: "Café", assigned_to: "rep", deletedAt: null, shipping_street: null, shipping_city: null, shipping_state: null, shipping_postal_code: null, shipping_country: null, billing_street: "Main 1", billing_city: "Praha", billing_state: null, billing_postal_code: "11000", billing_country: "CZ" };
 const draft = (over = {}) => ({ id: "o1", number: "ORD-2026-0001", status: "DRAFT", source: "CRM", createdBy: "rep", externalRef: null, accountId: "acc", priceListId: "L", currency: "CZK", lines: [], ...over });
 
+// fork: order numbers carry the current UTC year, so pin the clock to the year these tests expect.
+beforeAll(() => {
+  jest.useFakeTimers({ now: new Date("2026-10-10T12:00:00Z"), advanceTimers: true });
+});
+afterAll(() => {
+  jest.useRealTimers();
+});
+
 beforeEach(() => {
   jest.clearAllMocks();
   db.crm_Products.findFirst.mockResolvedValue(product);

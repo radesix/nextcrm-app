@@ -972,6 +972,16 @@
 
 ## Testing
 
+### A test that hard-codes the current year turns every PR red on January 1
+
+- **Symptom:** an unrelated PR failed `Fast checks` on 2027-01-01 with `ORD-2027-0001`
+  received where the orders test expected `ORD-2026-0001`.
+- **Cause:** order numbers use the current UTC year, and the test compared them with a
+  fixed year while running on the real clock. The application was correct.
+- **Fix / rule:** when the code under test reads the clock, pin it in the test
+  (`jest.useFakeTimers({ now, advanceTimers: true })`) or pass `now` in.
+- **Tell:** the failure starts at a date boundary, and `main` was green the day before.
+
 ### A slow/near-timeout E2E CI run is usually the Playwright browser install, not flaky tests
 
 - **Symptom:** the `E2E (Playwright)` CI job ran ~21min (vs a normal ~11–12min) and
